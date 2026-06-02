@@ -10,8 +10,16 @@ def filter_restaurants(restaurants: list[Restaurant], query: str) -> list[Restau
 
     matched: list[Restaurant] = []
     for restaurant in restaurants:
+        purpose_tags = " ".join(restaurant.suitable_for)
         haystack = " ".join(
-            [restaurant.name, restaurant.category, restaurant.menu, restaurant.description]
+            [
+                restaurant.name,
+                restaurant.location,
+                restaurant.category,
+                restaurant.price_level,
+                purpose_tags,
+                restaurant.description,
+            ]
         ).lower()
         if any(keyword in haystack for keyword in keywords):
             matched.append(restaurant)
@@ -22,6 +30,8 @@ def filter_restaurants(restaurants: list[Restaurant], query: str) -> list[Restau
 def summarize_restaurant(restaurant: Restaurant) -> str:
     return (
         f"{restaurant.name} 추천. "
-        f"카테고리: {restaurant.category}, 대표 메뉴: {restaurant.menu}, "
-        f"설명: {restaurant.description}"
+        f"위치: {restaurant.location}, 카테고리: {restaurant.category}, "
+        f"평점: {restaurant.rating}, 리뷰 수: {restaurant.review_count}, "
+        f"거리: {restaurant.distance_m}m, 가격대: {restaurant.price_level}, "
+        f"추천 상황: {', '.join(restaurant.suitable_for)}, 설명: {restaurant.description}"
     )
