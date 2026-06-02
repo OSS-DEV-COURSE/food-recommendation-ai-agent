@@ -9,7 +9,6 @@ from tools import (
     limit_results,
     search_restaurants_by_location,
     sort_by_review_score,
-    summarize_restaurant,
 )
 
 
@@ -114,12 +113,70 @@ class RestaurantAgent:
         self.add_trace("Observation", tool_result["message"])
         return tool_result
 
-    def _format_final_answer(self, restaurants: list[object]) -> str:
-        recommendations = [
-            f"{index}. {summarize_restaurant(restaurant)}"
-            for index, restaurant in enumerate(restaurants, start=1)
-        ]
-        return "\n".join(recommendations)
+    def generate_final_answer(
+        self, restaurants: list[object], conditions: dict[str, object]
+    ) -> str:
+        if not restaurants:
+            return (
+                "조건에 맞는 맛집을 찾지 못했습니다. "
+                "지역이나 음식 종류, 가격 조건을 조금 완화해서 다시 요청해 주세요."
+            )
+
+        lines = ["조건에 맞는 맛집을 추천해드릴게요."]
+
+        if len(restaurants) < int(conditions["top_k"]):
+            lines.append(
+                f"요청하신 {conditions['top_k']}곳보다 후보가 적어 가능한 후보만 추천해드립니다."
+            )
+
+        if conditions["is_ambiguous_category"]:
+            lines.append(
+                "음식 종류가 명확하지 않아 전체 카테고리에서 리뷰가 좋은 곳을 우선 추천했습니다."
+            )
+
+        for index, restaurant in enumerate(restaurants, start=1):
+            purpose_phrase_map = {
+                "친구": "친구와 함께",
+                "데이트": "데이트로",
+                "혼밥": "혼밥하기에",
+                "저녁": "저녁 식사로",
+            }
+            purpose_phrase = purpose_phrase_map.get(conditions["purpose"], "방문하기에")
+
+            if conditions["category"] is not None and conditions["purpose"] is not None:
+                recommendation_reason = (
+                    f"{restaurant.location} 근처에서 "
+                    f"{purpose_phrase} {restaurant.category}을 즐기기 좋은 곳입니다."
+                )
+            elif conditions["category"] is not None:
+                recommendation_reason = (
+                    f"{restaurant.location} 근처에서 "
+                    f"{restaurant.category}을 편하게 즐기기 좋은 곳입니다."
+                )
+            elif conditions["purpose"] is not None:
+                recommendation_reason = (
+                    f"{restaurant.location} 근처에서 "
+                    f"{conditions['purpose']} 목적으로 방문하기 좋은 곳입니다."
+                )
+            else:
+                recommendation_reason = (
+                    f"{restaurant.location} 근처에서 리뷰와 평점이 좋아 우선 추천할 만한 곳입니다."
+                )
+
+            lines.extend(
+                [
+                    "",
+                    f"{index}. {restaurant.name}",
+                    f"- 종류: {restaurant.category}",
+                    f"- 평점: {restaurant.rating}",
+                    f"- 리뷰 수: {restaurant.review_count}개",
+                    f"- 거리: 약 {restaurant.distance_m}m",
+                    f"- 가격대: {restaurant.price_level}",
+                    f"- 추천 이유: {recommendation_reason}",
+                ]
+            )
+
+        return "\n".join(lines)
 
     def run(self, user_input: str) -> str:
         self.trace = []
@@ -264,6 +321,6 @@ class RestaurantAgent:
             )
             return self.format_trace()
 
-        final_answer = self._format_final_answer(final_candidates)
+        final_answer = self.generate_final_answer(final_candidates, analysis)
         self.add_trace("Final Answer", final_answer)
         return self.format_trace()
