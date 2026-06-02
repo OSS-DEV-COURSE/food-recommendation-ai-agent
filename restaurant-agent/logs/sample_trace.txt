@@ -1,0 +1,5 @@
+[TRACE] user_query="매운 한식 추천해줘"
+[TRACE] plan="사용자 요청을 분석하고 조건에 맞는 식당을 찾는다"
+[TRACE] action="sample dataset search"
+[TRACE] observation="홍매운식당 매칭"
+[TRACE] reflection="추천 결과는 단순 문자열이며 이후 근거 구조화 필요"
