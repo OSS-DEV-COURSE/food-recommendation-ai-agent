@@ -2,18 +2,6 @@
 
 from __future__ import annotations
 
-from models import AgentResult
-from tools import (
-    filter_by_category,
-    filter_by_price,
-    filter_by_purpose,
-    limit_results,
-    search_restaurants_by_location,
-    sort_by_review_score,
-    summarize_restaurant,
-)
-
-
 def analyze_user_request(user_input: str) -> dict:
     normalized_input = user_input.strip()
 
@@ -79,56 +67,32 @@ def analyze_user_request(user_input: str) -> dict:
 
 
 class RestaurantAgent:
-    """Simple agent skeleton showing ReAct, Plan-and-Solve, Reflection hooks."""
+    """Minimal ReAct-style agent skeleton with trace storage."""
 
-    def plan(self, query: str) -> str:
-        return f"사용자 요청을 분석하고 조건에 맞는 식당을 찾는다: {query}"
+    ALLOWED_STEP_TYPES = {
+        "User Input",
+        "Thought",
+        "Action",
+        "Action Input",
+        "Observation",
+        "Final Answer",
+    }
 
-    def act(self, query: str) -> str:
-        analysis = analyze_user_request(query)
+    def __init__(self) -> None:
+        self.trace: list[dict[str, object]] = []
 
-        if analysis["location"] is None:
-            return "지역 정보를 찾지 못했습니다. 예: 전주 객사, 서울 홍대"
+    def add_trace(self, step_type: str, content: object) -> None:
+        if step_type not in self.ALLOWED_STEP_TYPES:
+            raise ValueError(f"Unsupported trace step_type: {step_type}")
+        self.trace.append({"step_type": step_type, "content": content})
 
-        location_result = search_restaurants_by_location(analysis["location"])
-        if location_result["status"] == "error":
-            return str(location_result["message"])
+    def format_trace(self) -> str:
+        sections: list[str] = []
+        for step in self.trace:
+            sections.append(f"[{step['step_type']}]\n{step['content']}")
+        return "\n\n".join(sections)
 
-        category_result = filter_by_category(location_result["data"], analysis["category"])
-        if category_result["status"] == "error":
-            return str(category_result["message"])
-
-        purpose_result = filter_by_purpose(category_result["data"], analysis["purpose"])
-        if purpose_result["status"] == "error":
-            return str(purpose_result["message"])
-
-        price_result = filter_by_price(purpose_result["data"], analysis["max_price_level"])
-        if price_result["status"] == "error":
-            return str(price_result["message"])
-
-        sorted_result = sort_by_review_score(price_result["data"])
-        if sorted_result["status"] == "error":
-            return str(sorted_result["message"])
-
-        limited_result = limit_results(sorted_result["data"], top_k=analysis["top_k"])
-        if limited_result["status"] == "error":
-            return str(limited_result["message"])
-
-        recommendations = [
-            summarize_restaurant(restaurant) for restaurant in limited_result["data"]
-        ]
-        return "\n".join(recommendations)
-
-    def reflect(self, recommendation: str) -> str:
-        return f"현재 결과를 점검했습니다. 다음 단계에서는 추천 근거를 더 구조화할 수 있습니다. 결과: {recommendation}"
-
-    def run(self, query: str) -> AgentResult:
-        plan = self.plan(query)
-        recommendation = self.act(query)
-        reflection = self.reflect(recommendation)
-        return AgentResult(
-            query=query,
-            plan=plan,
-            recommendation=recommendation,
-            reflection=reflection,
-        )
+    def run(self, user_input: str) -> str:
+        self.trace = []
+        self.add_trace("User Input", user_input)
+        return self.format_trace()
