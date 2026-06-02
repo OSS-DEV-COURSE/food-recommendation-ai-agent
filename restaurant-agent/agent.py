@@ -2,6 +2,17 @@
 
 from __future__ import annotations
 
+from tools import (
+    filter_by_category,
+    filter_by_price,
+    filter_by_purpose,
+    limit_results,
+    search_restaurants_by_location,
+    sort_by_review_score,
+    summarize_restaurant,
+)
+
+
 def analyze_user_request(user_input: str) -> dict:
     normalized_input = user_input.strip()
 
@@ -92,7 +103,167 @@ class RestaurantAgent:
             sections.append(f"[{step['step_type']}]\n{step['content']}")
         return "\n\n".join(sections)
 
+    def _trace_tool_call(
+        self,
+        action_name: str,
+        action_input: dict[str, object],
+        tool_result: dict[str, object],
+    ) -> dict[str, object]:
+        self.add_trace("Action", action_name)
+        self.add_trace("Action Input", action_input)
+        self.add_trace("Observation", tool_result["message"])
+        return tool_result
+
+    def _format_final_answer(self, restaurants: list[object]) -> str:
+        recommendations = [
+            f"{index}. {summarize_restaurant(restaurant)}"
+            for index, restaurant in enumerate(restaurants, start=1)
+        ]
+        return "\n".join(recommendations)
+
     def run(self, user_input: str) -> str:
         self.trace = []
         self.add_trace("User Input", user_input)
+        self.add_trace(
+            "Thought",
+            "사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.",
+        )
+
+        analysis = analyze_user_request(user_input)
+        self.add_trace("Observation", analysis)
+
+        if analysis["location"] is None:
+            self.add_trace(
+                "Final Answer",
+                (
+                    "지역 정보가 필요합니다. 전주 객사 또는 서울 홍대처럼 지역을 포함해서 다시 요청해 주세요. "
+                    "예: 전주 객사에서 친구랑 저녁 먹기 좋은 한식 3곳 추천해줘"
+                ),
+            )
+            return self.format_trace()
+
+        self.add_trace(
+            "Thought",
+            (
+                "검색 → 음식 종류 필터링 → 방문 목적 필터링 → 가격 필터링 → "
+                "리뷰 기준 정렬 → 최종 추천 순서로 진행한다."
+            ),
+        )
+
+        if analysis["is_ambiguous_category"]:
+            self.add_trace(
+                "Thought",
+                "음식 종류 표현이 모호하므로 카테고리 필터는 적용하지 않고 다른 조건을 우선 사용한다.",
+            )
+
+        location_result = self._trace_tool_call(
+            "search_restaurants_by_location",
+            {"location": analysis["location"]},
+            search_restaurants_by_location(analysis["location"]),
+        )
+        if location_result["status"] == "error":
+            self.add_trace(
+                "Final Answer",
+                (
+                    f"{location_result['message']} "
+                    "대신 전주 객사나 서울 홍대처럼 현재 데이터셋에 있는 지역으로 요청해 주세요."
+                ),
+            )
+            return self.format_trace()
+
+        candidates = location_result["data"]
+
+        if analysis["category"] is not None:
+            category_result = self._trace_tool_call(
+                "filter_by_category",
+                {
+                    "candidate_count": len(candidates),
+                    "category": analysis["category"],
+                },
+                filter_by_category(candidates, analysis["category"]),
+            )
+            if category_result["status"] == "success":
+                candidates = category_result["data"]
+            else:
+                self.add_trace(
+                    "Thought",
+                    "음식 종류 조건이 너무 강해 결과가 사라졌으므로 해당 조건을 완화하고 기존 후보를 유지한다.",
+                )
+
+        if analysis["purpose"] is not None:
+            purpose_result = self._trace_tool_call(
+                "filter_by_purpose",
+                {
+                    "candidate_count": len(candidates),
+                    "purpose": analysis["purpose"],
+                },
+                filter_by_purpose(candidates, analysis["purpose"]),
+            )
+            if purpose_result["status"] == "success":
+                candidates = purpose_result["data"]
+            else:
+                self.add_trace(
+                    "Thought",
+                    "방문 목적 조건이 너무 강해 결과가 사라졌으므로 해당 조건을 완화하고 기존 후보를 유지한다.",
+                )
+
+        price_result = self._trace_tool_call(
+            "filter_by_price",
+            {
+                "candidate_count": len(candidates),
+                "max_price_level": analysis["max_price_level"],
+            },
+            filter_by_price(candidates, analysis["max_price_level"]),
+        )
+        if price_result["status"] == "success":
+            candidates = price_result["data"]
+        else:
+            self.add_trace(
+                "Thought",
+                "가격 조건이 너무 강해 결과가 사라졌으므로 가격 제한을 완화하고 기존 후보를 유지한다.",
+            )
+
+        sort_result = self._trace_tool_call(
+            "sort_by_review_score",
+            {"candidate_count": len(candidates)},
+            sort_by_review_score(candidates),
+        )
+        if sort_result["status"] == "error":
+            self.add_trace(
+                "Final Answer",
+                "추천 후보를 정렬하지 못했습니다. 조건을 조금 더 넓히거나 지역과 목적만으로 다시 요청해 주세요.",
+            )
+            return self.format_trace()
+        candidates = sort_result["data"]
+
+        limit_result = self._trace_tool_call(
+            "limit_results",
+            {
+                "candidate_count": len(candidates),
+                "top_k": analysis["top_k"],
+            },
+            limit_results(candidates, analysis["top_k"]),
+        )
+        if limit_result["status"] == "error":
+            self.add_trace(
+                "Final Answer",
+                "추천 개수를 확정하지 못했습니다. 2곳, 3곳, 5곳처럼 다시 요청해 주세요.",
+            )
+            return self.format_trace()
+
+        final_candidates = limit_result["data"]
+        self.add_trace(
+            "Thought",
+            "현재 추천 결과를 점검했다. 조건 완화가 적용된 경우에도 사용자의 핵심 의도인 지역과 목적이 최대한 유지되도록 했다.",
+        )
+
+        if not final_candidates:
+            self.add_trace(
+                "Final Answer",
+                "최종 추천 결과가 비어 있습니다. 음식 종류나 가격 조건을 빼고 다시 요청하면 더 많은 후보를 찾을 수 있습니다.",
+            )
+            return self.format_trace()
+
+        final_answer = self._format_final_answer(final_candidates)
+        self.add_trace("Final Answer", final_answer)
         return self.format_trace()
