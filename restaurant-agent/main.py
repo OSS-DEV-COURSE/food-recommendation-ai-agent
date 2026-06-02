@@ -5,7 +5,7 @@ from agent import RestaurantAgent
 
 def main() -> None:
     agent = RestaurantAgent()
-    query = "매운 한식 추천해줘"
+    query = "전주 객사에서 친구와 저녁 먹기 좋은 한식 3곳 추천해줘"
     result = agent.run(query)
 
     print("=== Restaurant Agent Demo ===")
