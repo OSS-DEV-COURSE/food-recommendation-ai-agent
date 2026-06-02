@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 from tools import (
+    PRICE_LEVEL_ORDER,
     filter_by_category,
     filter_by_price,
     filter_by_purpose,
@@ -94,7 +97,7 @@ class RestaurantAgent:
     def add_trace(self, step_type: str, content: object) -> None:
         if step_type not in self.ALLOWED_STEP_TYPES:
             raise ValueError(f"Unsupported trace step_type: {step_type}")
-        self.trace.append({"step_type": step_type, "content": content})
+        self.trace.append({"step_type": step_type, "content": deepcopy(content)})
 
     def format_trace(self) -> str:
         sections: list[str] = []
@@ -134,6 +137,9 @@ class RestaurantAgent:
                 "음식 종류가 명확하지 않아 전체 카테고리에서 리뷰가 좋은 곳을 우선 추천했습니다."
             )
 
+        for note in conditions.get("relaxation_notes", []):
+            lines.append(note)
+
         for index, restaurant in enumerate(restaurants, start=1):
             purpose_phrase_map = {
                 "친구": "친구와 함께",
@@ -141,17 +147,27 @@ class RestaurantAgent:
                 "혼밥": "혼밥하기에",
                 "저녁": "저녁 식사로",
             }
+            category_particle_map = {
+                "한식": "한식을",
+                "일식": "일식을",
+                "양식": "양식을",
+                "분식": "분식을",
+                "카페": "카페를",
+            }
             purpose_phrase = purpose_phrase_map.get(conditions["purpose"], "방문하기에")
+            category_phrase = category_particle_map.get(
+                restaurant.category, f"{restaurant.category}을"
+            )
 
             if conditions["category"] is not None and conditions["purpose"] is not None:
                 recommendation_reason = (
                     f"{restaurant.location} 근처에서 "
-                    f"{purpose_phrase} {restaurant.category}을 즐기기 좋은 곳입니다."
+                    f"{purpose_phrase} {category_phrase} 즐기기 좋은 곳입니다."
                 )
             elif conditions["category"] is not None:
                 recommendation_reason = (
                     f"{restaurant.location} 근처에서 "
-                    f"{restaurant.category}을 편하게 즐기기 좋은 곳입니다."
+                    f"{category_phrase} 편하게 즐기기 좋은 곳입니다."
                 )
             elif conditions["purpose"] is not None:
                 recommendation_reason = (
@@ -309,10 +325,77 @@ class RestaurantAgent:
             return self.format_trace()
 
         final_candidates = limit_result["data"]
+        relaxation_notes: list[str] = []
         self.add_trace(
             "Thought",
-            "현재 추천 결과를 점검했다. 조건 완화가 적용된 경우에도 사용자의 핵심 의도인 지역과 목적이 최대한 유지되도록 했다.",
+            "최종 후보가 사용자의 조건인 지역, 가격대, 방문 목적, 리뷰 기준에 맞는지 검토한다.",
         )
+
+        if "리뷰 좋은 곳" in user_input or "리뷰가 좋은 곳" in user_input:
+            self.add_trace(
+                "Thought",
+                "사용자가 리뷰 좋은 곳을 요청했으므로 평점과 리뷰 수 기준 정렬 결과를 우선 유지한다.",
+            )
+
+        valid_candidates = []
+        invalid_price_candidates = []
+        invalid_location_candidates = []
+        invalid_purpose_candidates = []
+
+        for restaurant in final_candidates:
+            matches_location = restaurant.location == analysis["location"]
+            matches_price = (
+                PRICE_LEVEL_ORDER[restaurant.price_level]
+                <= PRICE_LEVEL_ORDER[analysis["max_price_level"]]
+            )
+            matches_purpose = analysis["purpose"] is None or (
+                analysis["purpose"] in restaurant.suitable_for
+            )
+
+            if matches_location and matches_price and matches_purpose:
+                valid_candidates.append(restaurant)
+                continue
+
+            if not matches_location:
+                invalid_location_candidates.append(restaurant)
+            if not matches_price:
+                invalid_price_candidates.append(restaurant)
+            if not matches_purpose:
+                invalid_purpose_candidates.append(restaurant)
+
+        if valid_candidates:
+            final_candidates = valid_candidates
+            satisfied_conditions = ["지역", "가격"]
+            if analysis["purpose"] is not None:
+                satisfied_conditions.append("방문 목적")
+            observation_parts = []
+            if final_candidates:
+                observation_parts.append(
+                    f"최종 후보 {len(final_candidates)}개가 {'과 '.join(satisfied_conditions)} 조건을 만족한다."
+                )
+            if len(final_candidates) < int(analysis["top_k"]):
+                observation_parts.append(
+                    f"요청한 {analysis['top_k']}곳보다 후보가 부족하여 가능한 {len(final_candidates)}곳만 추천한다."
+                )
+            self.add_trace("Observation", " ".join(observation_parts))
+        else:
+            final_candidates = limit_result["data"]
+            if invalid_price_candidates:
+                relaxation_notes.append(
+                    "가격 조건을 엄격히 적용하면 추천 후보가 없어 일부 가격 조건을 완화해 추천했습니다."
+                )
+            if invalid_location_candidates:
+                relaxation_notes.append(
+                    "지역 조건을 완전히 만족하는 후보가 부족해 검색된 인접 후보를 함께 추천했습니다."
+                )
+            if invalid_purpose_candidates:
+                relaxation_notes.append(
+                    "방문 목적 조건을 엄격히 적용하면 추천 후보가 부족해 목적 조건을 일부 완화했습니다."
+                )
+            observation_message = "조건을 모두 만족하는 최종 후보가 없어 일부 조건 완화를 유지한다."
+            if relaxation_notes:
+                observation_message = f"{observation_message} {' '.join(relaxation_notes)}"
+            self.add_trace("Observation", observation_message)
 
         if not final_candidates:
             self.add_trace(
@@ -321,6 +404,7 @@ class RestaurantAgent:
             )
             return self.format_trace()
 
+        analysis["relaxation_notes"] = relaxation_notes
         final_answer = self.generate_final_answer(final_candidates, analysis)
         self.add_trace("Final Answer", final_answer)
         return self.format_trace()
