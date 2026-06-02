@@ -1,6 +1,6 @@
 """Minimal agent implementation exposing planned agentic patterns."""
 
-from data import SAMPLE_RESTAURANTS
+from data import RESTAURANTS
 from models import AgentResult
 from tools import filter_restaurants, summarize_restaurant
 
@@ -12,7 +12,7 @@ class RestaurantAgent:
         return f"사용자 요청을 분석하고 조건에 맞는 식당을 찾는다: {query}"
 
     def act(self, query: str) -> str:
-        candidates = filter_restaurants(SAMPLE_RESTAURANTS, query)
+        candidates = filter_restaurants(RESTAURANTS, query)
         if not candidates:
             return "조건에 맞는 식당을 찾지 못했습니다."
         return summarize_restaurant(candidates[0])
