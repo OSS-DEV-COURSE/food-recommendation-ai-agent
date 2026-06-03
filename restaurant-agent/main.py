@@ -1,5 +1,6 @@
 """Application entry point for the restaurant recommendation agent."""
 
+import argparse
 from pathlib import Path
 
 from agent import RestaurantAgent
@@ -14,10 +15,7 @@ TEST_PROMPTS = [
 ]
 
 
-def main() -> None:
-    logs_dir = Path("logs")
-    logs_dir.mkdir(parents=True, exist_ok=True)
-
+def run_test_cases(logs_dir: Path) -> None:
     all_outputs: list[str] = []
 
     for index, prompt in enumerate(TEST_PROMPTS, start=1):
@@ -43,6 +41,46 @@ def main() -> None:
         "\n".join(all_outputs),
         encoding="utf-8",
     )
+
+
+def run_single_query(logs_dir: Path, user_input: str) -> None:
+    agent = RestaurantAgent()
+    trace_output = agent.run(user_input)
+    print(trace_output)
+    (logs_dir / "sample_trace.txt").write_text(trace_output, encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--test",
+        action="store_true",
+        help="Run the predefined test scenarios instead of interactive mode.",
+    )
+    parser.add_argument(
+        "--query",
+        type=str,
+        help="Run a single query without interactive prompt.",
+    )
+    args = parser.parse_args()
+
+    logs_dir = Path("logs")
+    logs_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.test:
+        run_test_cases(logs_dir)
+        return
+
+    if args.query:
+        run_single_query(logs_dir, args.query)
+        return
+
+    user_input = input("맛집 추천 요청을 입력하세요: ").strip()
+    if not user_input:
+        print("입력이 비어 있습니다. 예: 전주 객사 근처 저녁 맛집 3곳 추천해줘")
+        return
+
+    run_single_query(logs_dir, user_input)
 
 
 if __name__ == "__main__":

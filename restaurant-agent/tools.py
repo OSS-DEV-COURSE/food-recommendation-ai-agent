@@ -2,12 +2,29 @@
 
 from __future__ import annotations
 
+from html import unescape
+from os import getenv
+from pathlib import Path
+import re
+
 from data import RESTAURANTS
 from models import Restaurant
+
+try:
+    import requests
+except ImportError:  # pragma: no cover - dependency may be absent in local check env
+    requests = None
+
+try:
+    from dotenv import load_dotenv
+except ImportError:  # pragma: no cover - dependency may be absent in local check env
+    load_dotenv = None
 
 
 ToolResult = dict[str, object]
 PRICE_LEVEL_ORDER = {"저렴": 0, "보통": 1, "비쌈": 2}
+NAVER_LOCAL_ENDPOINT = "https://openapi.naver.com/v1/search/local.json"
+NAVER_BLOG_ENDPOINT = "https://openapi.naver.com/v1/search/blog.json"
 
 
 def _build_result(status: str, message: str, data: object) -> ToolResult:
@@ -26,6 +43,172 @@ def _restaurant_name_list(restaurants: list[Restaurant], preview_limit: int = 5)
     if len(restaurants) > preview_limit:
         names.append("...")
     return ", ".join(names)
+
+
+def _load_naver_credentials() -> tuple[str | None, str | None]:
+    env_path = Path(__file__).with_name(".env")
+    if load_dotenv is not None:
+        load_dotenv(env_path)
+
+    client_id = getenv("NAVER_CLIENT_ID")
+    client_secret = getenv("NAVER_CLIENT_SECRET")
+    return client_id, client_secret
+
+
+def _strip_html_tags(text: str) -> str:
+    no_tags = re.sub(r"<[^>]+>", "", text or "")
+    return unescape(no_tags).strip()
+
+
+def _request_naver_search(endpoint: str, query: str, display: int) -> ToolResult:
+    client_id, client_secret = _load_naver_credentials()
+    if not client_id or not client_secret:
+        return _build_result(
+            "error",
+            "네이버 API Key가 설정되어 있지 않습니다.",
+            [],
+        )
+
+    if requests is None:
+        return _build_result(
+            "error",
+            "네이버 API 호출에 필요한 requests 라이브러리가 설치되어 있지 않습니다.",
+            [],
+        )
+
+    headers = {
+        "X-Naver-Client-Id": client_id,
+        "X-Naver-Client-Secret": client_secret,
+    }
+    params = {
+        "query": query,
+        "display": display,
+    }
+
+    try:
+        response = requests.get(endpoint, headers=headers, params=params, timeout=10)
+    except requests.RequestException:
+        return _build_result(
+            "error",
+            "네이버 API 호출에 실패했습니다.",
+            [],
+        )
+
+    if response.status_code in {401, 403}:
+        return _build_result(
+            "error",
+            "네이버 API 인증에 실패했습니다.",
+            [],
+        )
+
+    if response.status_code != 200:
+        return _build_result(
+            "error",
+            "네이버 API 호출에 실패했습니다.",
+            [],
+        )
+
+    payload = response.json()
+    items = payload.get("items", [])
+    if not items:
+        return _build_result(
+            "error",
+            "네이버 검색 결과가 없습니다.",
+            [],
+        )
+
+    return _build_result("success", "OK", items)
+
+
+def search_naver_local(query: str, display: int = 5) -> ToolResult:
+    response = _request_naver_search(NAVER_LOCAL_ENDPOINT, query, display)
+    if response["status"] == "error":
+        return response
+
+    items = response["data"]
+    return _build_result(
+        "success",
+        f"네이버 지역 검색 결과 {len(items)}개를 찾았습니다.",
+        items,
+    )
+
+
+def search_naver_blog(query: str, display: int = 5) -> ToolResult:
+    response = _request_naver_search(NAVER_BLOG_ENDPOINT, query, display)
+    if response["status"] == "error":
+        return response
+
+    items = response["data"]
+    return _build_result(
+        "success",
+        f"네이버 블로그 검색 결과 {len(items)}개를 찾았습니다.",
+        items,
+    )
+
+
+def normalize_naver_results(items: list[dict]) -> list[dict]:
+    normalized_items: list[dict] = []
+
+    for item in items:
+        if "category" in item or "roadAddress" in item:
+            normalized_items.append(
+                {
+                    "source": "local",
+                    "title": _strip_html_tags(item.get("title", "")),
+                    "category": _strip_html_tags(item.get("category", "")),
+                    "address": _strip_html_tags(item.get("address", "")),
+                    "road_address": _strip_html_tags(item.get("roadAddress", "")),
+                    "telephone": _strip_html_tags(item.get("telephone", "")),
+                    "link": item.get("link", "").strip(),
+                    "description": _strip_html_tags(item.get("description", "")),
+                }
+            )
+            continue
+
+        normalized_items.append(
+            {
+                "source": "blog",
+                "title": _strip_html_tags(item.get("title", "")),
+                "link": item.get("link", "").strip(),
+                "description": _strip_html_tags(item.get("description", "")),
+                "blogger_name": _strip_html_tags(item.get("bloggername", "")),
+                "post_date": _strip_html_tags(item.get("postdate", "")),
+            }
+        )
+
+    return normalized_items
+
+
+def search_restaurants_with_naver(query: str, display: int = 5) -> ToolResult:
+    local_result = search_naver_local(query, display)
+    if local_result["status"] == "success":
+        return _build_result(
+            "success",
+            local_result["message"],
+            normalize_naver_results(local_result["data"]),
+        )
+
+    blog_result = search_naver_blog(query, display)
+    if blog_result["status"] == "success":
+        normalized = normalize_naver_results(blog_result["data"])
+        return _build_result(
+            "success",
+            f"지역 검색 실패로 네이버 블로그 검색 결과 {len(normalized)}개를 사용합니다.",
+            normalized,
+        )
+
+    if local_result["message"] == "네이버 API Key가 설정되어 있지 않습니다.":
+        return local_result
+    if local_result["message"] == "네이버 API 인증에 실패했습니다.":
+        return local_result
+    if local_result["message"] == "네이버 API 호출에 실패했습니다.":
+        return local_result
+    if blog_result["message"] == "네이버 API 인증에 실패했습니다.":
+        return blog_result
+    if blog_result["message"] == "네이버 API 호출에 실패했습니다.":
+        return blog_result
+
+    return _build_result("error", "네이버 검색 결과가 없습니다.", [])
 
 
 def search_restaurants_by_location(location: str) -> ToolResult:
@@ -215,14 +398,4 @@ def limit_results(restaurants: list[Restaurant], top_k: int) -> ToolResult:
             f"반환 후보는 {_restaurant_name_list(limited)} 입니다."
         ),
         limited,
-    )
-
-
-def summarize_restaurant(restaurant: Restaurant) -> str:
-    return (
-        f"{restaurant.name} 추천. "
-        f"위치: {restaurant.location}, 카테고리: {restaurant.category}, "
-        f"평점: {restaurant.rating}, 리뷰 수: {restaurant.review_count}, "
-        f"거리: {restaurant.distance_m}m, 가격대: {restaurant.price_level}, "
-        f"추천 상황: {', '.join(restaurant.suitable_for)}, 설명: {restaurant.description}"
     )
