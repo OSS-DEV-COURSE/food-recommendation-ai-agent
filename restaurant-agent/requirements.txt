@@ -1,1 +1,2 @@
-# No external dependencies are required at this stage.
+requests
+python-dotenv
