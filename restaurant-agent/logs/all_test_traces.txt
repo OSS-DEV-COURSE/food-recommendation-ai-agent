@@ -5,94 +5,56 @@ Test Case 1
 전주 객사 근처에서 친구랑 저녁 먹기 좋은 맛집을 찾아줘. 너무 비싸지 않고, 리뷰가 좋은 곳 위주로 3곳 추천해줘.
 
 [Thought]
-사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
+사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 분석한다.
 
 [Observation]
-{'location': '전주 객사', 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': None}
+{'location': '전주 객사', 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': None, 'raw_input': '전주 객사 근처에서 친구랑 저녁 먹기 좋은 맛집을 찾아줘. 너무 비싸지 않고, 리뷰가 좋은 곳 위주로 3곳 추천해줘.', 'wants_review_priority': True}
 
 [Thought]
-검색 → 음식 종류 필터링 → 방문 목적 필터링 → 가격 필터링 → 리뷰 기준 정렬 → 최종 추천 순서로 진행한다.
+네이버 검색 API를 사용해 실제 맛집 후보를 검색한다.
 
 [Action]
-search_restaurants_by_location
+search_restaurants_with_naver
 
 [Action Input]
-{'location': '전주 객사'}
+{'query': '전주 객사 저녁 맛집', 'display': 5}
 
 [Observation]
-지역 검색 성공. '전주 객사' 조건으로 9개의 맛집 후보를 찾았습니다. 후보 예시는 객리단길한상, 전주가맥골목집, 루프탑파스타객사, 모모라멘객사, 추억떡볶이객사, ... 입니다.
+네이버 지역 검색 결과 5개를 찾았습니다.
 
-[Action]
-filter_by_purpose
-
-[Action Input]
-{'candidate_count': 9, 'purpose': '친구'}
-
-[Observation]
-방문 목적 필터 성공. '친구' 조건 적용 후 9개가 남았습니다. 후보 예시는 객리단길한상, 전주가맥골목집, 루프탑파스타객사, 모모라멘객사, 추억떡볶이객사, ... 입니다.
-
-[Action]
-filter_by_price
-
-[Action Input]
-{'candidate_count': 9, 'max_price_level': '보통'}
-
-[Observation]
-가격 필터 성공. 최대 가격대 '보통' 이하 조건으로 6개가 남았습니다. 허용 가격대는 저렴, 보통 입니다.
-
-[Action]
-sort_by_review_score
-
-[Action Input]
-{'candidate_count': 6}
-
-[Observation]
-정렬 성공. 평점 내림차순, 리뷰 수 내림차순 기준으로 후보를 정렬했습니다. 현재 1순위는 객리단길한상(평점 4.7, 리뷰 1850개) 입니다.
-
-[Action]
-limit_results
-
-[Action Input]
-{'candidate_count': 6, 'top_k': 3}
-
-[Observation]
-결과 제한 성공. 상위 3개 중 실제로 3개를 반환합니다. 반환 후보는 객리단길한상, 전주가맥골목집, 브런치온객사 입니다.
+[Thought]
+네이버 검색 결과를 바탕으로 사용자 조건에 맞는 후보를 정리한다.
 
 [Thought]
 최종 후보가 사용자의 조건인 지역, 가격대, 방문 목적, 리뷰 기준에 맞는지 검토한다.
 
 [Thought]
-사용자가 리뷰 좋은 곳을 요청했으므로 평점과 리뷰 수 기준 정렬 결과를 우선 유지한다.
+사용자가 리뷰 좋은 곳을 요청했으므로 검색 결과 설명과 관련도를 우선 참고한다.
 
 [Observation]
-최종 후보 3개가 지역과 가격과 방문 목적 조건을 만족한다.
+최종 후보 3개를 네이버 검색 결과에서 정리했다.
 
 [Final Answer]
-조건에 맞는 맛집을 추천해드릴게요.
+조건에 맞는 맛집 후보를 추천합니다.
+네이버 검색 API 결과에는 평점, 리뷰 수, 가격대가 직접 포함되지 않아, 검색 결과의 관련도와 설명을 기반으로 추천했습니다.
 
-1. 객리단길한상
-- 종류: 한식
-- 평점: 4.7
-- 리뷰 수: 1850개
-- 거리: 약 230m
-- 가격대: 보통
-- 추천 이유: 전주 객사 근처에서 친구 목적으로 방문하기 좋은 곳입니다.
+1. 돈카츠흑심 본점
+- 종류: 음식점>일식>돈가스
+- 주소: 전북특별자치도 전주시 완산구 전라감영2길 27-1 1층
+- 링크: 링크 정보 없음
+- 추천 이유: 전주 객사 근처 맛집 후보로 검색 결과 관련도가 높고 설명 정보가 비교적 명확합니다.
 
-2. 전주가맥골목집
-- 종류: 한식
-- 평점: 4.5
-- 리뷰 수: 2210개
-- 거리: 약 180m
-- 가격대: 저렴
-- 추천 이유: 전주 객사 근처에서 친구 목적으로 방문하기 좋은 곳입니다.
+2. 사거리포차
+- 종류: 술집>포장마차
+- 주소: 전북특별자치도 전주시 완산구 전주천동로 278 1층 사거리포차
+- 링크: 링크 정보 없음
+- 추천 이유: 전주 객사 근처 맛집 후보로 검색 결과 관련도가 높고 설명 정보가 비교적 명확합니다.
 
-3. 브런치온객사
-- 종류: 양식
-- 평점: 4.5
-- 리뷰 수: 410개
-- 거리: 약 390m
-- 가격대: 보통
-- 추천 이유: 전주 객사 근처에서 친구 목적으로 방문하기 좋은 곳입니다.
+3. 코다리각시 꽃심호텔점
+- 종류: 음식점>한식
+- 주소: 전북특별자치도 전주시 완산구 팔달로 171
+- 링크: 링크 정보 없음
+- 추천 이유: 전주 객사 근처 맛집 후보로 검색 결과 관련도가 높고 설명 정보가 비교적 명확합니다.
 
 ========================================
 Test Case 2
@@ -101,13 +63,13 @@ Test Case 2
 친구랑 저녁 먹기 좋은 곳 추천해줘.
 
 [Thought]
-사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
+사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 분석한다.
 
 [Observation]
-{'location': None, 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': None}
+{'location': None, 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': None, 'raw_input': '친구랑 저녁 먹기 좋은 곳 추천해줘.', 'wants_review_priority': False}
 
 [Final Answer]
-지역 정보가 필요합니다. 전주 객사 또는 서울 홍대처럼 지역을 포함해서 다시 요청해 주세요. 예: 전주 객사에서 친구랑 저녁 먹기 좋은 한식 3곳 추천해줘
+추천을 위해 지역 정보가 필요합니다. 예: 전주 객사, 서울 홍대
 
 ========================================
 Test Case 3
@@ -116,10 +78,10 @@ Test Case 3
 화성 기지 근처 맛집 추천해줘.
 
 [Thought]
-사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
+사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 분석한다.
 
 [Observation]
-{'location': None, 'category': None, 'purpose': None, 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': '화성 기지', 'requested_food_hint': None}
+{'location': None, 'category': None, 'purpose': None, 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': '화성 기지', 'requested_food_hint': None, 'raw_input': '화성 기지 근처 맛집 추천해줘.', 'wants_review_priority': False}
 
 [Final Answer]
 '화성 기지' 지역은 현재 데이터셋에 없습니다. 현재는 전주 객사와 서울 홍대만 지원합니다. 지원 지역으로 다시 요청해 주세요.
@@ -131,86 +93,54 @@ Test Case 4
 전주 객사 근처에서 맛있는 거 추천해줘.
 
 [Thought]
-사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
+사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 분석한다.
 
 [Observation]
-{'location': '전주 객사', 'category': None, 'purpose': None, 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': True, 'requested_location_hint': None, 'requested_food_hint': None}
+{'location': '전주 객사', 'category': None, 'purpose': None, 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': True, 'requested_location_hint': None, 'requested_food_hint': None, 'raw_input': '전주 객사 근처에서 맛있는 거 추천해줘.', 'wants_review_priority': False}
 
 [Thought]
-검색 → 음식 종류 필터링 → 방문 목적 필터링 → 가격 필터링 → 리뷰 기준 정렬 → 최종 추천 순서로 진행한다.
+네이버 검색 API를 사용해 실제 맛집 후보를 검색한다.
+
+[Action]
+search_restaurants_with_naver
+
+[Action Input]
+{'query': '전주 객사 맛집', 'display': 5}
+
+[Observation]
+네이버 지역 검색 결과 5개를 찾았습니다.
 
 [Thought]
-음식 종류 표현이 모호하므로 카테고리 필터는 적용하지 않고 다른 조건을 우선 사용한다.
-
-[Action]
-search_restaurants_by_location
-
-[Action Input]
-{'location': '전주 객사'}
-
-[Observation]
-지역 검색 성공. '전주 객사' 조건으로 9개의 맛집 후보를 찾았습니다. 후보 예시는 객리단길한상, 전주가맥골목집, 루프탑파스타객사, 모모라멘객사, 추억떡볶이객사, ... 입니다.
-
-[Action]
-filter_by_price
-
-[Action Input]
-{'candidate_count': 9, 'max_price_level': '보통'}
-
-[Observation]
-가격 필터 성공. 최대 가격대 '보통' 이하 조건으로 6개가 남았습니다. 허용 가격대는 저렴, 보통 입니다.
-
-[Action]
-sort_by_review_score
-
-[Action Input]
-{'candidate_count': 6}
-
-[Observation]
-정렬 성공. 평점 내림차순, 리뷰 수 내림차순 기준으로 후보를 정렬했습니다. 현재 1순위는 객리단길한상(평점 4.7, 리뷰 1850개) 입니다.
-
-[Action]
-limit_results
-
-[Action Input]
-{'candidate_count': 6, 'top_k': 3}
-
-[Observation]
-결과 제한 성공. 상위 3개 중 실제로 3개를 반환합니다. 반환 후보는 객리단길한상, 전주가맥골목집, 브런치온객사 입니다.
+네이버 검색 결과를 바탕으로 사용자 조건에 맞는 후보를 정리한다.
 
 [Thought]
 최종 후보가 사용자의 조건인 지역, 가격대, 방문 목적, 리뷰 기준에 맞는지 검토한다.
 
 [Observation]
-최종 후보 3개가 지역과 가격 조건을 만족한다.
+최종 후보 3개를 네이버 검색 결과에서 정리했다.
 
 [Final Answer]
-조건에 맞는 맛집을 추천해드릴게요.
-음식 종류가 명확하지 않아 전체 카테고리에서 리뷰가 좋은 곳을 우선 추천했습니다.
+조건에 맞는 맛집 후보를 추천합니다.
+음식 종류가 명확하지 않아 전체 카테고리에서 관련도가 높은 후보를 우선 추천했습니다.
+네이버 검색 API 결과에는 평점, 리뷰 수, 가격대가 직접 포함되지 않아, 검색 결과의 관련도와 설명을 기반으로 추천했습니다.
 
-1. 객리단길한상
-- 종류: 한식
-- 평점: 4.7
-- 리뷰 수: 1850개
-- 거리: 약 230m
-- 가격대: 보통
-- 추천 이유: 전주 객사 근처에서 리뷰와 평점이 좋아 우선 추천할 만한 곳입니다.
+1. 생활맥주 전주객리단길점
+- 종류: 술집>맥주,호프
+- 주소: 전북특별자치도 전주시 완산구 전주객사2길 28-3 생활맥주
+- 링크: 링크 정보 없음
+- 추천 이유: 전주 객사 근처 맛집 후보로 검색 결과 관련도가 높고 설명 정보가 비교적 명확합니다.
 
-2. 전주가맥골목집
-- 종류: 한식
-- 평점: 4.5
-- 리뷰 수: 2210개
-- 거리: 약 180m
-- 가격대: 저렴
-- 추천 이유: 전주 객사 근처에서 리뷰와 평점이 좋아 우선 추천할 만한 곳입니다.
+2. 치히로
+- 종류: 음식점>일식>일식당
+- 주소: 전북특별자치도 전주시 완산구 전주객사3길 73-56
+- 링크: http://chihiro.co.kr
+- 추천 이유: 전주 객사 근처 맛집 후보로 검색 결과 관련도가 높고 설명 정보가 비교적 명확합니다.
 
-3. 브런치온객사
-- 종류: 양식
-- 평점: 4.5
-- 리뷰 수: 410개
-- 거리: 약 390m
-- 가격대: 보통
-- 추천 이유: 전주 객사 근처에서 리뷰와 평점이 좋아 우선 추천할 만한 곳입니다.
+3. 누보닭갈비
+- 종류: 한식>닭갈비
+- 주소: 전북특별자치도 전주시 완산구 전주객사4길 74-54
+- 링크: 링크 정보 없음
+- 추천 이유: 전주 객사 근처 맛집 후보로 검색 결과 관련도가 높고 설명 정보가 비교적 명확합니다.
 
 ========================================
 Test Case 5
@@ -219,83 +149,50 @@ Test Case 5
 전주 객사 근처에서 저렴한 프랑스 코스요리 맛집 추천해줘.
 
 [Thought]
-사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
+사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 분석한다.
 
 [Observation]
-{'location': '전주 객사', 'category': None, 'purpose': None, 'max_price_level': '저렴', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': '프랑스 코스요리'}
+{'location': '전주 객사', 'category': None, 'purpose': None, 'max_price_level': '저렴', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': '프랑스 코스요리', 'raw_input': '전주 객사 근처에서 저렴한 프랑스 코스요리 맛집 추천해줘.', 'wants_review_priority': False}
 
 [Thought]
-검색 → 음식 종류 필터링 → 방문 목적 필터링 → 가격 필터링 → 리뷰 기준 정렬 → 최종 추천 순서로 진행한다.
+네이버 검색 API를 사용해 실제 맛집 후보를 검색한다.
+
+[Action]
+search_restaurants_with_naver
+
+[Action Input]
+{'query': '전주 객사 맛집', 'display': 5}
+
+[Observation]
+네이버 지역 검색 결과 5개를 찾았습니다.
 
 [Thought]
-요청한 '프랑스 코스요리' 조건에 정확히 대응하는 카테고리가 없어 현재 데이터셋의 전체 후보에서 다른 조건을 우선 적용한다.
-
-[Action]
-search_restaurants_by_location
-
-[Action Input]
-{'location': '전주 객사'}
-
-[Observation]
-지역 검색 성공. '전주 객사' 조건으로 9개의 맛집 후보를 찾았습니다. 후보 예시는 객리단길한상, 전주가맥골목집, 루프탑파스타객사, 모모라멘객사, 추억떡볶이객사, ... 입니다.
-
-[Action]
-filter_by_price
-
-[Action Input]
-{'candidate_count': 9, 'max_price_level': '저렴'}
-
-[Observation]
-가격 필터 성공. 최대 가격대 '저렴' 이하 조건으로 3개가 남았습니다. 허용 가격대는 저렴 입니다.
-
-[Action]
-sort_by_review_score
-
-[Action Input]
-{'candidate_count': 3}
-
-[Observation]
-정렬 성공. 평점 내림차순, 리뷰 수 내림차순 기준으로 후보를 정렬했습니다. 현재 1순위는 전주가맥골목집(평점 4.5, 리뷰 2210개) 입니다.
-
-[Action]
-limit_results
-
-[Action Input]
-{'candidate_count': 3, 'top_k': 3}
-
-[Observation]
-결과 제한 성공. 상위 3개 중 실제로 3개를 반환합니다. 반환 후보는 전주가맥골목집, 추억떡볶이객사, 시장칼국수1984 입니다.
+네이버 검색 결과를 바탕으로 사용자 조건에 맞는 후보를 정리한다.
 
 [Thought]
 최종 후보가 사용자의 조건인 지역, 가격대, 방문 목적, 리뷰 기준에 맞는지 검토한다.
 
 [Observation]
-최종 후보 3개가 지역과 가격 조건을 만족한다.
+최종 후보 3개를 네이버 검색 결과에서 정리했다.
 
 [Final Answer]
-조건에 맞는 맛집을 추천해드릴게요.
-요청하신 '프랑스 코스요리' 조건과 정확히 일치하는 카테고리가 없어 다른 조건을 우선 적용해 추천했습니다.
+조건에 맞는 맛집 후보를 추천합니다.
+네이버 검색 API 결과에는 평점, 리뷰 수, 가격대가 직접 포함되지 않아, 검색 결과의 관련도와 설명을 기반으로 추천했습니다.
 
-1. 전주가맥골목집
-- 종류: 한식
-- 평점: 4.5
-- 리뷰 수: 2210개
-- 거리: 약 180m
-- 가격대: 저렴
-- 추천 이유: 전주 객사 근처에서 리뷰와 평점이 좋아 우선 추천할 만한 곳입니다.
+1. 생활맥주 전주객리단길점
+- 종류: 술집>맥주,호프
+- 주소: 전북특별자치도 전주시 완산구 전주객사2길 28-3 생활맥주
+- 링크: 링크 정보 없음
+- 추천 이유: 전주 객사 근처 맛집 후보로 검색 결과 관련도가 높고 설명 정보가 비교적 명확합니다.
 
-2. 추억떡볶이객사
-- 종류: 분식
-- 평점: 4.3
-- 리뷰 수: 1320개
-- 거리: 약 150m
-- 가격대: 저렴
-- 추천 이유: 전주 객사 근처에서 리뷰와 평점이 좋아 우선 추천할 만한 곳입니다.
+2. 치히로
+- 종류: 음식점>일식>일식당
+- 주소: 전북특별자치도 전주시 완산구 전주객사3길 73-56
+- 링크: http://chihiro.co.kr
+- 추천 이유: 전주 객사 근처 맛집 후보로 검색 결과 관련도가 높고 설명 정보가 비교적 명확합니다.
 
-3. 시장칼국수1984
-- 종류: 한식
-- 평점: 4.2
-- 리뷰 수: 2450개
-- 거리: 약 520m
-- 가격대: 저렴
-- 추천 이유: 전주 객사 근처에서 리뷰와 평점이 좋아 우선 추천할 만한 곳입니다.
+3. 누보닭갈비
+- 종류: 한식>닭갈비
+- 주소: 전북특별자치도 전주시 완산구 전주객사4길 74-54
+- 링크: 링크 정보 없음
+- 추천 이유: 전주 객사 근처 맛집 후보로 검색 결과 관련도가 높고 설명 정보가 비교적 명확합니다.
