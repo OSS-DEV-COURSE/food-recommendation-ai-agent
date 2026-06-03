@@ -8,7 +8,7 @@ Test Case 1
 사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
 
 [Observation]
-{'location': '전주 객사', 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False}
+{'location': '전주 객사', 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': None}
 
 [Thought]
 검색 → 음식 종류 필터링 → 방문 목적 필터링 → 가격 필터링 → 리뷰 기준 정렬 → 최종 추천 순서로 진행한다.
@@ -104,7 +104,7 @@ Test Case 2
 사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
 
 [Observation]
-{'location': None, 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False}
+{'location': None, 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': None}
 
 [Final Answer]
 지역 정보가 필요합니다. 전주 객사 또는 서울 홍대처럼 지역을 포함해서 다시 요청해 주세요. 예: 전주 객사에서 친구랑 저녁 먹기 좋은 한식 3곳 추천해줘
@@ -119,10 +119,10 @@ Test Case 3
 사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
 
 [Observation]
-{'location': None, 'category': None, 'purpose': None, 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False}
+{'location': None, 'category': None, 'purpose': None, 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': '화성 기지', 'requested_food_hint': None}
 
 [Final Answer]
-지역 정보가 필요합니다. 전주 객사 또는 서울 홍대처럼 지역을 포함해서 다시 요청해 주세요. 예: 전주 객사에서 친구랑 저녁 먹기 좋은 한식 3곳 추천해줘
+'화성 기지' 지역은 현재 데이터셋에 없습니다. 현재는 전주 객사와 서울 홍대만 지원합니다. 지원 지역으로 다시 요청해 주세요.
 
 ========================================
 Test Case 4
@@ -134,7 +134,7 @@ Test Case 4
 사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
 
 [Observation]
-{'location': '전주 객사', 'category': None, 'purpose': None, 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': True}
+{'location': '전주 객사', 'category': None, 'purpose': None, 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': True, 'requested_location_hint': None, 'requested_food_hint': None}
 
 [Thought]
 검색 → 음식 종류 필터링 → 방문 목적 필터링 → 가격 필터링 → 리뷰 기준 정렬 → 최종 추천 순서로 진행한다.
@@ -222,10 +222,13 @@ Test Case 5
 사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
 
 [Observation]
-{'location': '전주 객사', 'category': None, 'purpose': None, 'max_price_level': '저렴', 'top_k': 3, 'is_ambiguous_category': False}
+{'location': '전주 객사', 'category': None, 'purpose': None, 'max_price_level': '저렴', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': '프랑스 코스요리'}
 
 [Thought]
 검색 → 음식 종류 필터링 → 방문 목적 필터링 → 가격 필터링 → 리뷰 기준 정렬 → 최종 추천 순서로 진행한다.
+
+[Thought]
+요청한 '프랑스 코스요리' 조건에 정확히 대응하는 카테고리가 없어 현재 데이터셋의 전체 후보에서 다른 조건을 우선 적용한다.
 
 [Action]
 search_restaurants_by_location
@@ -271,6 +274,7 @@ limit_results
 
 [Final Answer]
 조건에 맞는 맛집을 추천해드릴게요.
+요청하신 '프랑스 코스요리' 조건과 정확히 일치하는 카테고리가 없어 다른 조건을 우선 적용해 추천했습니다.
 
 1. 전주가맥골목집
 - 종류: 한식

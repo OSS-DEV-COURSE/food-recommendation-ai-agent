@@ -5,7 +5,7 @@
 사용자의 요청에서 지역, 음식 종류, 방문 목적, 가격대, 추천 개수를 추출해야 한다.
 
 [Observation]
-{'location': '전주 객사', 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False}
+{'location': '전주 객사', 'category': None, 'purpose': '친구', 'max_price_level': '보통', 'top_k': 3, 'is_ambiguous_category': False, 'requested_location_hint': None, 'requested_food_hint': None}
 
 [Thought]
 검색 → 음식 종류 필터링 → 방문 목적 필터링 → 가격 필터링 → 리뷰 기준 정렬 → 최종 추천 순서로 진행한다.

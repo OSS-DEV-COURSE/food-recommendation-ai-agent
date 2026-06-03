@@ -19,10 +19,16 @@ def analyze_user_request(user_input: str) -> dict:
     normalized_input = user_input.strip()
 
     location = None
+    requested_location_hint = None
     if "전주" in normalized_input and "객사" in normalized_input:
         location = "전주 객사"
     elif "서울 홍대" in normalized_input or "홍대" in normalized_input:
         location = "서울 홍대"
+    else:
+        for marker in ["근처", "에서"]:
+            if marker in normalized_input:
+                requested_location_hint = normalized_input.split(marker, 1)[0].strip(" .")
+                break
 
     ambiguous_expressions = ["맛있는 거", "아무거나", "괜찮은 곳"]
     is_ambiguous_category = any(
@@ -30,6 +36,7 @@ def analyze_user_request(user_input: str) -> dict:
     )
 
     category = None
+    requested_food_hint = None
     if not is_ambiguous_category:
         if "한식" in normalized_input:
             category = "한식"
@@ -41,6 +48,21 @@ def analyze_user_request(user_input: str) -> dict:
             category = "분식"
         elif any(keyword in normalized_input for keyword in ["카페", "디저트"]):
             category = "카페"
+        else:
+            unsupported_food_keywords = [
+                "프랑스 코스요리",
+                "프랑스",
+                "코스요리",
+                "중식",
+                "멕시칸",
+                "태국",
+                "베트남",
+                "인도",
+            ]
+            for keyword in unsupported_food_keywords:
+                if keyword in normalized_input:
+                    requested_food_hint = keyword
+                    break
 
     purpose = None
     if "데이트" in normalized_input:
@@ -76,6 +98,8 @@ def analyze_user_request(user_input: str) -> dict:
         "max_price_level": max_price_level,
         "top_k": top_k,
         "is_ambiguous_category": is_ambiguous_category,
+        "requested_location_hint": requested_location_hint,
+        "requested_food_hint": requested_food_hint,
     }
 
 
@@ -206,6 +230,16 @@ class RestaurantAgent:
         self.add_trace("Observation", analysis)
 
         if analysis["location"] is None:
+            if analysis["requested_location_hint"]:
+                self.add_trace(
+                    "Final Answer",
+                    (
+                        f"'{analysis['requested_location_hint']}' 지역은 현재 데이터셋에 없습니다. "
+                        "현재는 전주 객사와 서울 홍대만 지원합니다. "
+                        "지원 지역으로 다시 요청해 주세요."
+                    ),
+                )
+                return self.format_trace()
             self.add_trace(
                 "Final Answer",
                 (
@@ -227,6 +261,14 @@ class RestaurantAgent:
             self.add_trace(
                 "Thought",
                 "음식 종류 표현이 모호하므로 카테고리 필터는 적용하지 않고 다른 조건을 우선 사용한다.",
+            )
+        elif analysis["requested_food_hint"] is not None:
+            self.add_trace(
+                "Thought",
+                (
+                    f"요청한 '{analysis['requested_food_hint']}' 조건에 정확히 대응하는 카테고리가 없어 "
+                    "현재 데이터셋의 전체 후보에서 다른 조건을 우선 적용한다."
+                ),
             )
 
         location_result = self._trace_tool_call(
@@ -326,6 +368,10 @@ class RestaurantAgent:
 
         final_candidates = limit_result["data"]
         relaxation_notes: list[str] = []
+        if analysis["requested_food_hint"] is not None:
+            relaxation_notes.append(
+                f"요청하신 '{analysis['requested_food_hint']}' 조건과 정확히 일치하는 카테고리가 없어 다른 조건을 우선 적용해 추천했습니다."
+            )
         self.add_trace(
             "Thought",
             "최종 후보가 사용자의 조건인 지역, 가격대, 방문 목적, 리뷰 기준에 맞는지 검토한다.",
