@@ -1,5 +1,7 @@
 """Application entry point for the restaurant recommendation agent."""
 
+from pathlib import Path
+
 from agent import RestaurantAgent
 
 
@@ -13,15 +15,34 @@ TEST_PROMPTS = [
 
 
 def main() -> None:
+    logs_dir = Path("logs")
+    logs_dir.mkdir(parents=True, exist_ok=True)
+
+    all_outputs: list[str] = []
+
     for index, prompt in enumerate(TEST_PROMPTS, start=1):
         agent = RestaurantAgent()
         trace_output = agent.run(prompt)
+        section = "\n".join(
+            [
+                "=" * 40,
+                f"Test Case {index}",
+                "=" * 40,
+                trace_output,
+                "",
+            ]
+        )
 
-        print("=" * 40)
-        print(f"Test Case {index}")
-        print("=" * 40)
-        print(trace_output)
-        print()
+        print(section)
+        all_outputs.append(section)
+
+        if index == 1:
+            (logs_dir / "sample_trace.txt").write_text(trace_output, encoding="utf-8")
+
+    (logs_dir / "all_test_traces.txt").write_text(
+        "\n".join(all_outputs),
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":
