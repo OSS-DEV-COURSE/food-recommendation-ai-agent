@@ -140,7 +140,7 @@ NAVER_CLIENT_SECRET=your_naver_client_secret
 ```
 
 실제 `.env` 파일은 사용자가 직접 만들어야 합니다.  
-예시는 [`.env.example`](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/.env.example)를 참고하면 됩니다.
+예시는 [`.env.example`](/restaurant-agent/.env.example)를 참고하면 됩니다.
 
 주의:
 
@@ -150,7 +150,7 @@ NAVER_CLIENT_SECRET=your_naver_client_secret
 
 ## 10. 테스트 프롬프트
 
-현재 [main.py](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/main.py)에서는 아래 테스트 프롬프트를 실행합니다.
+현재 [main.py](/restaurant-agent/main.py)에서는 아래 테스트 프롬프트를 실행합니다.
 
 1. `전주 객사 근처에서 친구랑 저녁 먹기 좋은 맛집을 찾아줘. 너무 비싸지 않고, 리뷰가 좋은 곳 위주로 3곳 추천해줘.`
 2. `친구랑 저녁 먹기 좋은 곳 추천해줘.`
@@ -160,8 +160,8 @@ NAVER_CLIENT_SECRET=your_naver_client_secret
 
 ## 11. 실행 Trace
 
-정상 시나리오의 실행 결과는 [logs/sample_trace.txt](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/logs/sample_trace.txt)에 저장됩니다.  
-전체 테스트 실행 결과는 [logs/all_test_traces.txt](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/logs/all_test_traces.txt)에 저장됩니다.
+정상 시나리오의 실행 결과는 [restaurant-agent/logs/sample_trace.txt](/restaurant-agent/logs/sample_trace.txt)에 저장됩니다.  
+전체 테스트 실행 결과는 [restaurant-agent/logs/all_test_traces.txt](/restaurant-agent/logs/all_test_traces.txt)에 저장됩니다.
 
 Trace에는 다음 단계가 드러납니다.
 
