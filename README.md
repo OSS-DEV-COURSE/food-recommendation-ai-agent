@@ -26,17 +26,17 @@ python main.py
 
 ## 4. 프로젝트 구조
 
-- [main.py](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/main.py): 테스트 프롬프트를 실행하고 Trace를 콘솔 및 로그 파일에 저장합니다.
-- [agent.py](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/agent.py): 사용자 요청 분석, 네이버 검색어 생성, ReAct Trace 관리, 네이버 검색 우선 실행, fallback 추천, 최종 답변 생성을 담당합니다.
-- [tools.py](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/tools.py): 네이버 지역/블로그 검색, 검색 결과 정규화, 샘플 데이터셋 기반 검색 Tool을 제공합니다.
-- [data.py](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/data.py): 샘플 맛집 데이터셋 `RESTAURANTS`를 정의합니다.
-- [models.py](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/models.py): `Restaurant` 데이터 모델을 정의합니다.
-- [exceptions.py](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/exceptions.py): 커스텀 예외 클래스를 정의합니다.
-- [requirements.txt](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/requirements.txt): 실행에 필요한 외부 라이브러리를 정의합니다.
-- [.env.example](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/.env.example): 네이버 API 환경변수 예시 파일입니다.
-- [.gitignore](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/.gitignore): `.env` 등 민감/불필요 파일이 커밋되지 않도록 설정합니다.
-- [logs/sample_trace.txt](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/logs/sample_trace.txt): 정상 시나리오 Trace를 저장합니다.
-- [logs/all_test_traces.txt](/Users/leejinsun/Desktop/Develop/campus/oss/food-recommendation-ai-agent/restaurant-agent/logs/all_test_traces.txt): 전체 테스트 Trace를 저장합니다.
+- [main.py](/restaurant-agent/main.py): 테스트 프롬프트를 실행하고 Trace를 콘솔 및 로그 파일에 저장합니다.
+- [agent.py](/restaurant-agent/agent.py): 사용자 요청 분석, 네이버 검색어 생성, ReAct Trace 관리, 네이버 검색 우선 실행, fallback 추천, 최종 답변 생성을 담당합니다.
+- [tools.py](/restaurant-agent/tools.py): 네이버 지역/블로그 검색, 검색 결과 정규화, 샘플 데이터셋 기반 검색 Tool을 제공합니다.
+- [data.py](/restaurant-agent/data.py): 샘플 맛집 데이터셋 `RESTAURANTS`를 정의합니다.
+- [models.py](/restaurant-agent/models.py): `Restaurant` 데이터 모델을 정의합니다.
+- [exceptions.py](/restaurant-agent/exceptions.py): 커스텀 예외 클래스를 정의합니다.
+- [requirements.txt](/restaurant-agent/requirements.txt): 실행에 필요한 외부 라이브러리를 정의합니다.
+- [.env.example](/restaurant-agent/.env.example): 네이버 API 환경변수 예시 파일입니다.
+- [.gitignore](/restaurant-agent/.gitignore): `.env` 등 민감/불필요 파일이 커밋되지 않도록 설정합니다.
+- [logs/sample_trace.txt](/restaurant-agent/logs/sample_trace.txt): 정상 시나리오 Trace를 저장합니다.
+- [logs/all_test_traces.txt](/restaurant-agent/logs/all_test_traces.txt): 전체 테스트 Trace를 저장합니다.
 
 ## 5. 주요 기능
 
